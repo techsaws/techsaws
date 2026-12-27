@@ -18,7 +18,22 @@ type OrbitController = {
   dismiss: (restoreFocus?: boolean) => void;
   setRunning: (running: boolean) => void;
 };
+
 const turn = Math.PI * 2;
+
+function getOrbitConfig(width: number) {
+  if (width < 640) return { count: 3, ratio: 0.36 };
+
+  if (width < 1024) return { count: 5, ratio: 0.4 };
+
+  if (width < 1440) return { count: 7, ratio: 0.44 };
+
+  if (width < 1920) return { count: 9, ratio: 0.48 };
+
+  if (width < 2560) return { count: 11, ratio: 0.5 };
+
+  return { count: 13, ratio: 0.52 };
+}
 
 export function PortfolioOrbit({
   projects,
@@ -65,7 +80,24 @@ export function PortfolioOrbit({
       let suppressClickUntil = 0;
       let width = hero.clientWidth;
       let height = hero.clientHeight;
-      let cardWidth = cards[0].offsetWidth;
+
+      let visibleCount = 0;
+
+      const layout = {
+        count: 1,
+        cardWidth: 0,
+        radiusX: 0,
+        radiusY: 0,
+        radiusZ: 0,
+        centerY: 0,
+      };
+
+      const presence = cards.map(() => ({
+        opacity: 0,
+      }));
+
+      let layoutTween: gsap.core.Timeline | null = null;
+
       let drag: {
         id: number;
         x: number;
@@ -85,64 +117,67 @@ export function PortfolioOrbit({
         setSelection({ mode: next, index });
       };
       const draw = () => {
-        const mobile = width < 768;
-        const tablet = width >= 768 && width < 1024;
-
-        const perspective = Math.max(900, Math.min(1800, width * 1.25));
-
-        // Responsive orbital dimensions.
-        const radiusX = Math.min(
-          width * (mobile ? 0.32 : tablet ? 0.34 : 0.36),
-          height * 0.85,
-        );
-
-        const radiusY = height * (mobile ? 0.09 : 0.13);
-
-        const radiusZ = Math.min(radiusX * 0.7, mobile ? 120 : 340);
-
-        // Orbit around the model's chest and shoulders.
-        const centerY = height * (mobile ? 0.64 : 0.6);
+        const perspective = Math.max(900, width * 1.25);
 
         const focalZ = 90;
 
         const focalWidth = Math.min(width - 40, height * 0.8, 640);
 
+        element.style.setProperty(
+          "--orbit-card-width",
+          `${layout.cardWidth}px`,
+        );
+
         cards.forEach((card, index) => {
-          const angle = pose.angle + (index / cards.length) * turn;
+          const isActive = active === index;
+          const isAvailable = index < visibleCount;
+          const visibility = presence[index].opacity;
+
+          const interactive = isAvailable || isActive;
+          const hidden = visibility <= 0.001 && !interactive;
+
+          card.style.visibility = hidden ? "hidden" : "visible";
+
+          card.style.pointerEvents = interactive ? "auto" : "none";
+
+          buttons[index].tabIndex = interactive ? 0 : -1;
+
+          if (hidden) {
+            card.style.opacity = "0";
+            return;
+          }
+
+          const angle = pose.angle + (index / Math.max(layout.count, 1)) * turn;
 
           const sin = Math.sin(angle);
           const cos = Math.cos(angle);
 
           const depth = (cos + 1) / 2;
+          const blend = isActive ? pose.focus : 0;
 
-          const blend = active === index ? pose.focus : 0;
-
-          // Elliptical orbit in three-dimensional space.
-          const x = radiusX * sin * (1 - blend);
+          const x = layout.radiusX * sin * (1 - blend);
 
           const y =
-            (centerY + cos * radiusY) * (1 - blend) + height * 0.56 * blend;
+            (layout.centerY + cos * layout.radiusY) * (1 - blend) +
+            height * 0.56 * blend;
 
-          const z = radiusZ * cos * (1 - blend) + focalZ * blend;
+          const z = layout.radiusZ * cos * (1 - blend) + focalZ * blend;
 
-          // Cards remain readable while following the orbit.
           const rotateY = -sin * 32 * (1 - blend);
           const rotateZ = -sin * 7 * (1 - blend);
 
           const scale =
-            (0.72 + depth * 0.28) * (1 - blend) +
-            (focalWidth / Math.max(cardWidth, 1)) *
+            (0.76 + depth * 0.24) * (1 - blend) +
+            (focalWidth / Math.max(layout.cardWidth, 1)) *
               (1 - focalZ / perspective) *
               blend;
 
-          const opacity =
-            active === index
-              ? 0.65 + depth * 0.35 + (1 - depth) * blend * 0.35
-              : (0.38 + depth * 0.62) * (1 - pose.focus * 0.78);
+          const opacity = isActive
+            ? 0.85 + depth * 0.15 + (1 - depth) * blend * 0.15
+            : (0.55 + depth * 0.45) * (1 - pose.focus * 0.78);
 
-          // Critical: cards must cross the model's z-index.
           const layer =
-            active === index && pose.focus > 0
+            isActive && pose.focus > 0
               ? 60
               : cos >= 0
                 ? 21 + Math.round(depth * 18)
@@ -160,21 +195,125 @@ export function PortfolioOrbit({
       scale(${scale})
     `;
 
-          card.style.opacity = String(opacity);
+          card.style.opacity = String(opacity * (isActive ? 1 : visibility));
         });
       };
+
       const measure = () => {
         width = hero.clientWidth;
         height = hero.clientHeight;
-        cardWidth = cards[0].offsetWidth;
+
+        const mobile = width < 768;
+        const config = getOrbitConfig(width);
+
+        const modelWidth =
+          modelRef.current?.offsetWidth ||
+          Math.min(width * 0.92, height * 0.83);
+
+        const modelHeight = modelRef.current?.offsetHeight || height * 0.8;
+
+        const cardWidth = Math.min(modelWidth * config.ratio, width * 0.38);
+
+        const radiusX = Math.max(
+          0,
+          Math.min(
+            width * 0.5 - cardWidth * 0.65,
+            Math.max(modelWidth * 0.85, width * 0.36),
+          ),
+        );
+
+        const radiusY = modelHeight * (mobile ? 0.12 : 0.18);
+
+        const radiusZ = Math.min(
+          radiusX * 0.65,
+          Math.max(900, width * 1.25) * 0.22,
+        );
+
+        const centerY = height - modelHeight * 0.42;
+
+        // Estimate available orbital space.
+        const circumference =
+          Math.PI *
+          (3 * (radiusX + radiusY) -
+            Math.sqrt((3 * radiusX + radiusY) * (radiusX + 3 * radiusY)));
+
+        const capacity = Math.max(
+          3,
+          Math.floor(circumference / Math.max(cardWidth * 1.1, 1)),
+        );
+
+        const nextCount = Math.min(projects.length, config.count, capacity);
+
         const focusedWidth = Math.min(width - 40, height * 0.8, 640);
+
         element.style.setProperty("--orbit-focus-width", `${focusedWidth}px`);
+
         element.style.setProperty(
           "--orbit-focus-height",
           `${(focusedWidth * 10) / 16}px`,
         );
+
+        const initial = layout.cardWidth === 0;
+
+        layoutTween?.kill();
+
+        if (active !== null && active >= nextCount) {
+          dismiss();
+        }
+
+        visibleCount = nextCount;
+
+        element.dataset.visibleCount = String(visibleCount);
+
+        const target = {
+          count: visibleCount,
+          cardWidth,
+          radiusX,
+          radiusY,
+          radiusZ,
+          centerY,
+        };
+
+        if (initial || reduced) {
+          Object.assign(layout, target);
+
+          presence.forEach((item, index) => {
+            item.opacity = index < visibleCount ? 1 : 0;
+          });
+
+          draw();
+          return;
+        }
+
+        layoutTween = gsap.timeline({
+          onUpdate: draw,
+        });
+
+        layoutTween.to(
+          layout,
+          {
+            ...target,
+            duration: 0.65,
+            ease: "power3.out",
+          },
+          0,
+        );
+
+        presence.forEach((item, index) => {
+          layoutTween?.to(
+            item,
+            {
+              opacity: index < visibleCount ? 1 : 0,
+              duration: 0.45,
+              ease: "power2.inOut",
+            },
+            0,
+          );
+        });
+
         draw();
       };
+
       const modelFocus = (focused: boolean) => {
         modelTween?.kill();
 
@@ -206,13 +345,15 @@ export function PortfolioOrbit({
           });
       };
       const select = (index: number) => {
-        if (drag?.moved || !cards[index]) return;
+        if (drag?.moved || !cards[index] || index >= visibleCount) {
+          return;
+        }
         clearHover();
         tween?.kill();
         active = index;
         publish("rotating", index);
         modelFocus(true);
-        const target = (-index / cards.length) * turn;
+        const target = (-index / Math.max(layout.count, 1)) * turn;
         const delta = Math.atan2(
           Math.sin(target - pose.angle),
           Math.cos(target - pose.angle),
@@ -375,13 +516,21 @@ export function PortfolioOrbit({
       element.addEventListener("click", click, true);
       document.addEventListener("pointerdown", outside);
       const observer = new ResizeObserver(measure);
+
       observer.observe(hero);
+
+      if (modelRef.current) {
+        observer.observe(modelRef.current);
+      }
+
       measure();
       idle();
+
       return () => {
         clearHover();
         tween?.kill();
         modelTween?.kill();
+        layoutTween?.kill();
         observer.disconnect();
         element.removeEventListener("pointerover", over);
         element.removeEventListener("pointerout", out);
@@ -418,9 +567,11 @@ export function PortfolioOrbit({
     if (event.key === "ArrowRight" || event.key === "ArrowLeft") {
       event.preventDefault();
       const direction = event.key === "ArrowRight" ? 1 : -1;
-      const next =
-        ((selection.index ?? 0) + direction + projects.length) %
-        projects.length;
+      const count = Number(root.current?.dataset.visibleCount ?? 0);
+
+      if (!count) return;
+
+      const next = ((selection.index ?? 0) + direction + count) % count;
       controller.current?.select(next);
       suppressFocus.current = true;
       root.current
@@ -460,47 +611,26 @@ export function PortfolioOrbit({
           >
             <div
               data-portfolio-card
-              className="pointer-events-auto absolute top-0 left-1/2 aspect-16/10 w-[clamp(6.5rem,16vw,18rem)] rounded-xl border border-border bg-card text-card-foreground shadow-xl shadow-black/10 opacity-0 transform-3d backface-hidden
-"
+              className="absolute top-0 left-1/2 aspect-16/10 w-(--orbit-card-width) overflow-hidden rounded-lg opacity-0 transform-3d backface-hidden"
             >
               <button
                 type="button"
                 data-project-button={index}
                 aria-label={title}
                 aria-expanded={active}
-                className="relative block size-full overflow-hidden rounded-[inherit] text-start focus-visible:outline-offset-4"
+                className="relative block size-full overflow-hidden rounded-[inherit]"
                 onFocus={() => {
                   if (!suppressFocus.current) controller.current?.select(index);
                 }}
               >
-                {project.image ? (
-                  <Image
-                    src={project.image}
-                    alt={title}
-                    fill
-                    sizes="(max-width: 768px) 90vw, 640px"
-                    className="object-contain pb-9"
-                  />
-                ) : (
-                  <span
-                    aria-hidden="true"
-                    className="absolute inset-x-3 top-3 bottom-10 rounded-md border border-border/60 bg-muted/35"
-                  >
-                    <span className="absolute inset-x-3 top-3 h-1 rounded-full bg-border/60" />
-                    <span className="absolute inset-x-3 top-6 bottom-3 rounded-sm border border-border/40" />
-                  </span>
-                )}
-                <span className="absolute inset-x-3 bottom-2 block truncate text-[10px] font-medium">
-                  {title}
-                  {project.category && (
-                    <span className="block truncate text-[8px] text-muted-foreground">
-                      {project.category[locale]}
-                    </span>
-                  )}
-                </span>
-                {!project.image && (
-                  <span className="sr-only">{t.screenshotPending}</span>
-                )}
+                <Image
+                  src={project.image}
+                  alt={title}
+                  fill
+                  draggable={false}
+                  sizes="(max-width: 640px) 40vw, 50vw"
+                  className="pointer-events-none h-full w-full object-cover object-top"
+                />
               </button>
             </div>
           </div>
