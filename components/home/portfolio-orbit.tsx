@@ -86,37 +86,80 @@ export function PortfolioOrbit({
       };
       const draw = () => {
         const mobile = width < 768;
-        const perspective = Math.max(800, Math.min(1600, width * 1.1));
-        const radiusX = width * (mobile ? 0.64 : 0.43);
-        const radiusZ = Math.min(width * 0.16, 220);
-        const centerY = height * (mobile ? 0.6 : 0.57);
+        const tablet = width >= 768 && width < 1024;
+
+        const perspective = Math.max(900, Math.min(1800, width * 1.25));
+
+        // Responsive orbital dimensions.
+        const radiusX = Math.min(
+          width * (mobile ? 0.32 : tablet ? 0.34 : 0.36),
+          height * 0.85,
+        );
+
+        const radiusY = height * (mobile ? 0.09 : 0.13);
+
+        const radiusZ = Math.min(radiusX * 0.7, mobile ? 120 : 340);
+
+        // Orbit around the model's chest and shoulders.
+        const centerY = height * (mobile ? 0.64 : 0.6);
+
         const focalZ = 90;
+
         const focalWidth = Math.min(width - 40, height * 0.8, 640);
+
         cards.forEach((card, index) => {
           const angle = pose.angle + (index / cards.length) * turn;
-          const depth = (Math.cos(angle) + 1) / 2;
+
+          const sin = Math.sin(angle);
+          const cos = Math.cos(angle);
+
+          const depth = (cos + 1) / 2;
+
           const blend = active === index ? pose.focus : 0;
-          const x = radiusX * Math.sin(angle) * (1 - blend);
+
+          // Elliptical orbit in three-dimensional space.
+          const x = radiusX * sin * (1 - blend);
+
           const y =
-            (centerY + Math.cos(angle) * height * 0.1) * (1 - blend) +
-            height * 0.56 * blend;
-          const z = radiusZ * Math.cos(angle) * (1 - blend) + focalZ * blend;
-          const rotateY = -Math.sin(angle) * 48 * (1 - blend);
-          const rotateZ = -Math.sin(angle) * 9 * (1 - blend);
+            (centerY + cos * radiusY) * (1 - blend) + height * 0.56 * blend;
+
+          const z = radiusZ * cos * (1 - blend) + focalZ * blend;
+
+          // Cards remain readable while following the orbit.
+          const rotateY = -sin * 32 * (1 - blend);
+          const rotateZ = -sin * 7 * (1 - blend);
+
           const scale =
-            (0.78 + depth * 0.18) * (1 - blend) +
-            (focalWidth / cardWidth) * (1 - focalZ / perspective) * blend;
+            (0.72 + depth * 0.28) * (1 - blend) +
+            (focalWidth / Math.max(cardWidth, 1)) *
+              (1 - focalZ / perspective) *
+              blend;
+
           const opacity =
             active === index
-              ? 0.5 + depth * 0.5 + (1 - depth) * blend * 0.5
-              : (0.32 + depth * 0.64) * (1 - pose.focus * 0.76);
+              ? 0.65 + depth * 0.35 + (1 - depth) * blend * 0.35
+              : (0.38 + depth * 0.62) * (1 - pose.focus * 0.78);
+
+          // Critical: cards must cross the model's z-index.
+          const layer =
+            active === index && pose.focus > 0
+              ? 60
+              : cos >= 0
+                ? 21 + Math.round(depth * 18)
+                : 2 + Math.round(depth * 16);
+
           planes[index].style.perspective = `${perspective}px`;
-          planes[index].style.zIndex = String(
-            active === index && pose.focus > 0.12
-              ? 30
-              : 10 + Math.round(depth * 8),
-          );
-          card.style.transform = `translate3d(${x}px, ${y}px, ${z}px) translate(-50%, -50%) rotateY(${rotateY}deg) rotateZ(${rotateZ}deg) scale(${scale})`;
+
+          planes[index].style.zIndex = String(layer);
+
+          card.style.transform = `
+      translate3d(${x}px, ${y}px, ${z}px)
+      translate(-50%, -50%)
+      rotateY(${rotateY}deg)
+      rotateZ(${rotateZ}deg)
+      scale(${scale})
+    `;
+
           card.style.opacity = String(opacity);
         });
       };
@@ -134,14 +177,20 @@ export function PortfolioOrbit({
       };
       const modelFocus = (focused: boolean) => {
         modelTween?.kill();
-        if (modelRef.current)
-          modelTween = gsap.to(modelRef.current, {
-            filter: focused ? `blur(${width < 768 ? 4 : 7}px)` : "blur(0px)",
-            opacity: focused ? 0.76 : 1,
-            duration: reduced ? 0 : 0.55,
-            ease: "power2.inOut",
-            paused: !enabled,
-          });
+
+        if (!modelRef.current) return;
+
+        modelTween = gsap.to(modelRef.current, {
+          filter: focused ? `blur(${width < 768 ? 5 : 10}px)` : "blur(0px)",
+
+          opacity: focused ? 0.55 : 1,
+
+          duration: reduced ? 0 : 0.65,
+
+          ease: "power3.inOut",
+
+          paused: !enabled,
+        });
       };
       const idle = () => {
         tween?.kill();
@@ -149,7 +198,7 @@ export function PortfolioOrbit({
         if (!reduced)
           tween = gsap.to(pose, {
             angle: pose.angle + turn,
-            duration: 80,
+            duration: 36,
             ease: "none",
             repeat: -1,
             paused: !enabled,
@@ -407,11 +456,12 @@ export function PortfolioOrbit({
           <div
             key={project.id}
             data-orbit-plane
-            className="pointer-events-none absolute inset-0 [perspective-origin:50%_56%]"
+            className="pointer-events-none absolute inset-0 perspective-origin-[50%_56%]"
           >
             <div
               data-portfolio-card
-              className="pointer-events-auto absolute top-0 left-1/2 aspect-[16/10] w-[clamp(7.5rem,17vw,17rem)] rounded-xl border border-border bg-card text-card-foreground shadow-lg shadow-foreground/10 opacity-0 [transform-style:preserve-3d] [backface-visibility:hidden]"
+              className="pointer-events-auto absolute top-0 left-1/2 aspect-16/10 w-[clamp(6.5rem,16vw,18rem)] rounded-xl border border-border bg-card text-card-foreground shadow-xl shadow-black/10 opacity-0 transform-3d backface-hidden
+"
             >
               <button
                 type="button"
@@ -457,14 +507,14 @@ export function PortfolioOrbit({
         );
       })}
       {selection.index !== null && (
-        <div className="pointer-events-none absolute top-[56%] left-1/2 z-40 h-[var(--orbit-focus-height)] w-[var(--orbit-focus-width)] -translate-x-1/2 -translate-y-1/2">
+        <div className="pointer-events-none absolute top-[56%] left-1/2 z-70 h-(--orbit-focus-height) w-(--orbit-focus-width) -translate-x-1/2 -translate-y-1/2">
           <Button
             data-orbit-action
             variant="outline"
             size="icon"
             aria-label={t.closeProject}
             onClick={() => controller.current?.dismiss(true)}
-            className="pointer-events-auto absolute end-2 top-2 bg-background"
+            className="pointer-events-auto absolute inset-e-2 top-2 bg-background"
           >
             <X size={16} aria-hidden="true" />
           </Button>
@@ -474,7 +524,7 @@ export function PortfolioOrbit({
               asChild
               variant="outline"
               size="small"
-              className="pointer-events-auto absolute end-2 bottom-2 bg-background"
+              className="pointer-events-auto absolute inset-e-2 bottom-2 bg-background"
             >
               <a href={projects[selection.index].href}>
                 {t.visitProject}

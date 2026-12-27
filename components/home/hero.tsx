@@ -15,7 +15,6 @@ import {
 import { PortfolioOrbit } from "@/components/home/portfolio-orbit";
 import { portfolioProjects } from "@/lib/portfolio";
 
-// Alpha bounds measured from the original PNGs; no assets are cropped or altered.
 const models = [
   {
     src: "/images/t-model-yellow.png",
@@ -109,7 +108,6 @@ export function Hero() {
             : previous.map((state, i) => (i === index ? "ready" : state)),
         );
     } catch {
-      // A responsive source replacement can cancel decoding without a load failure.
       if (image.currentSrc === source) failed(index);
     }
   }
@@ -125,7 +123,6 @@ export function Hero() {
 
   useEffect(() => {
     if (!ready || reduced !== false) {
-      // Never fade toward an unavailable image. Prefer yellow during initial loading.
       if (loads.includes("failed")) {
         const available = loads
           .map((state, index) => ({
@@ -190,12 +187,12 @@ export function Hero() {
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 z-20 [container-type:size]"
+        className="pointer-events-none absolute inset-0 z-20 @container-size"
       >
         <div
           ref={modelVisual}
           data-model-visual
-          className="hero-model-fade absolute bottom-0 left-1/2 isolate aspect-[1189/1231] h-[min(80cqh,97.32cqw)] -translate-x-1/2 md:h-[min(86cqh,calc(100cqh-var(--header-height)-1.5rem),97.32cqw)]"
+          className="hero-model-fade absolute bottom-0 left-1/2 isolate aspect-1189/1231 -translate-x-1/2 h-[min(76cqh,92cqw)] sm:h-[min(80cqh,90cqw)] md:h-[min(86cqh,calc(100cqh-var(--header-height)-1.5rem),97.32cqw)]"
         >
           {models.map((model, index) => (
             <motion.div

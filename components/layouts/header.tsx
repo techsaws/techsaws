@@ -49,7 +49,7 @@ export function Header() {
             Techsaws
             <span
               data-brand-mark
-              className="relative -top-[0.7em] shrink-0 text-[0.4em] font-semibold leading-none tracking-normal"
+              className="relative top-[-0.7em] shrink-0 text-[0.4em] font-semibold leading-none tracking-normal"
             >
               ®
             </span>
@@ -81,7 +81,7 @@ export function Header() {
               ))}
             </select>
             <ChevronDown
-              className="pointer-events-none absolute end-1"
+              className="pointer-events-none absolute inset-e-1"
               size={12}
               aria-hidden="true"
             />
