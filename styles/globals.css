@@ -1,0 +1,191 @@
+@import "tailwindcss";
+@import "./includes.css";
+@import "./animations.css";
+@import "./responsive.css";
+@custom-variant dark (&:is(.dark *));
+
+:root {
+  color-scheme: light;
+
+  --background: oklch(0.928 0.008 95);
+  --foreground: oklch(0.45 0.012 110);
+  --heading: oklch(0.205 0.009 110);
+
+  --card: oklch(0.965 0.006 95);
+  --card-foreground: oklch(0.205 0.009 110);
+
+  --popover: oklch(0.98 0.005 95);
+  --popover-foreground: oklch(0.205 0.009 110);
+
+  --primary: oklch(0.515 0.155 258);
+  --primary-foreground: oklch(0.985 0 0);
+
+  --secondary: oklch(0.89 0.01 95);
+  --secondary-foreground: oklch(0.28 0.012 110);
+
+  --muted: oklch(0.9 0.008 95);
+  --muted-foreground: oklch(0.48 0.012 110);
+
+  --accent: oklch(0.91 0.035 258);
+  --accent-foreground: oklch(0.38 0.12 258);
+
+  --destructive: oklch(0.54 0.215 27);
+
+  --border: oklch(0.845 0.01 95);
+  --input: oklch(0.845 0.01 95);
+  --ring: oklch(0.515 0.155 258);
+
+  /* Hero lighting */
+  --hero-glow-y: oklch(0.955 0.045 85);
+  --hero-glow-r: oklch(0.925 0.045 27);
+  --hero-glow-g: oklch(0.935 0.045 135);
+
+  --font-body:
+    "Manrope Variable", "Helvetica Neue", Arial, "Noto Sans", sans-serif;
+  --font-code: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+
+  --radius: 0.75rem;
+  --space-unit: 0.25rem;
+  --page-gutter: clamp(1.25rem, 4.5vw, 5rem);
+  --content-width: 1440px;
+  --header-height: 5.5rem;
+  --hero-height: max(32rem, min(100svh, calc(103.5vw + 12rem)));
+  --section-space: clamp(3.5rem, 7vw, 7rem);
+  --duration-fast: 140ms;
+  --duration-ui: 240ms;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.dark {
+  color-scheme: dark;
+
+  --background: oklch(0.205 0.009 110);
+  --foreground: oklch(0.745 0.016 105);
+  --heading: oklch(0.963 0.008 95);
+
+  --card: oklch(0.245 0.01 105);
+  --card-foreground: oklch(0.963 0.008 95);
+
+  --popover: oklch(0.27 0.012 105);
+  --popover-foreground: oklch(0.963 0.008 95);
+
+  --primary: oklch(0.515 0.155 258);
+  --primary-foreground: oklch(0.985 0 0);
+
+  --secondary: oklch(0.285 0.012 105);
+  --secondary-foreground: oklch(0.92 0.008 95);
+
+  --muted: oklch(0.26 0.01 105);
+  --muted-foreground: oklch(0.68 0.014 105);
+
+  --accent: oklch(0.29 0.055 258);
+  --accent-foreground: oklch(0.8 0.1 258);
+
+  --destructive: oklch(0.68 0.19 25);
+
+  --border: oklch(0.33 0.012 105);
+  --input: oklch(0.33 0.012 105);
+  --ring: oklch(0.68 0.15 258);
+
+  --hero-glow-y: oklch(0.35 0.055 85);
+  --hero-glow-r: oklch(0.33 0.065 27);
+  --hero-glow-g: oklch(0.34 0.065 135);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-heading: var(--heading);
+
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+
+  --color-destructive: var(--destructive);
+
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --color-hero-glow-y: var(--hero-glow-y);
+  --color-hero-glow-r: var(--hero-glow-r);
+  --color-hero-glow-g: var(--hero-glow-g);
+
+  --container-site: var(--content-width);
+
+  --spacing-gutter: var(--page-gutter);
+  --spacing-section: var(--section-space);
+  --spacing-header: var(--header-height);
+  --spacing-hero: var(--hero-height);
+
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+
+  --font-body: var(--font-body);
+  --font-code: var(--font-code);
+}
+
+/* ROOT INITIALIZATION */
+@layer base {
+  * {
+    border-color: var(--border);
+  }
+  html {
+    scroll-padding-top: 6rem;
+  }
+  body {
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-body);
+    -webkit-font-smoothing: antialiased;
+  }
+  button,
+  select,
+  a {
+    -webkit-tap-highlight-color: transparent;
+  }
+  button,
+  select {
+    cursor: pointer;
+  }
+  ::selection {
+    color: var(--primary-foreground);
+    background: var(--primary);
+  }
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 5px;
+  }
+  h1 {
+    font-weight: 550;
+    letter-spacing: -0.065em;
+    line-height: 1.03;
+  }
+  html[dir="rtl"] {
+    --font-body: "Noto Sans Arabic Variable", Tahoma, Arial, sans-serif;
+  }
+  html[dir="rtl"] h1 {
+    letter-spacing: -0.025em;
+    line-height: 1.35;
+  }
+  html:lang(ja) h1,
+  html:lang(zh) h1 {
+    letter-spacing: -0.045em;
+    line-height: 1.2;
+  }
+}

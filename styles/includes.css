@@ -1,0 +1,47 @@
+/* Complex component and page styles belong here, grouped by section. */
+
+/* HOME CSS — theme-aware hero lighting. */
+@utility hero-glow-y {
+  background: radial-gradient(
+    ellipse at 50% 40% in oklch,
+    var(--hero-glow-y) 0%,
+    var(--background) 75%
+  );
+}
+@utility hero-glow-r {
+  background: radial-gradient(
+    ellipse at 50% 40% in oklch,
+    var(--hero-glow-r) 0%,
+    var(--background) 75%
+  );
+}
+@utility hero-glow-g {
+  background: radial-gradient(
+    ellipse at 50% 40% in oklch,
+    var(--hero-glow-g) 0%,
+    var(--background) 75%
+  );
+}
+
+/* HOME CSS — alpha masks dissolve the artwork into the shared page surface. */
+@layer components {
+  .hero-model-fade {
+    mask-image: linear-gradient(
+      to bottom,
+      #000 68%,
+      rgb(0 0 0 / 0.95) 76%,
+      rgb(0 0 0 / 0.65) 86%,
+      rgb(0 0 0 / 0.2) 95%,
+      transparent 100%
+    );
+  }
+  .hero-light-fade {
+    mask-image: linear-gradient(
+      to bottom,
+      #000 65%,
+      rgb(0 0 0 / 0.8) 80%,
+      rgb(0 0 0 / 0.25) 94%,
+      transparent 100%
+    );
+  }
+}

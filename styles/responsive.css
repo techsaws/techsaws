@@ -1,0 +1,19 @@
+/* ACCESSIBILITY — global media-query exceptions.
+   Routine responsive layouts use Tailwind breakpoint variants in components.
+   Add complex page-specific media queries under a named comment, e.g. HOME CSS. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* HOME CSS — compact portrait composition; full viewport on larger screens. */
+@media (min-width: 768px) {
+  html:root {
+    --hero-height: max(36rem, 100svh);
+  }
+}
